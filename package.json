@@ -1,0 +1,22 @@
+{
+  "name": "qcvn02-app",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "build:standalone": "node scripts/build-standalone-html.mjs",
+    "build:win": "npm run build && node scripts/build-windows-electron.mjs",
+    "build:release": "npm run build:standalone && npm run build:win"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "vite": "^8.4.3"
+  },
+  "dependencies": {
+    "leaflet": "^1.9.4",
+    "lucide": "^1.92.0"
+  }
+}

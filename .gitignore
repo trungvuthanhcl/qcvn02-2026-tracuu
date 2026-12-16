@@ -1,0 +1,8 @@
+node_modules/
+dist/
+release/
+.dist-single/
+.electron-stage/
+.electron-out/
+*.local
+.DS_Store
