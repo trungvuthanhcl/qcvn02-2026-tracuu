@@ -17,6 +17,14 @@ import {
   lightningColor,
   reverseGeocode,
 } from './geo.js';
+import {
+  fmtClimateVal,
+  renderClimateChartSVG,
+  renderWindRoseSection,
+  renderStationMonthlyTable,
+  buildStationCsv,
+  renderAppendixBContent,
+} from './climate.js';
 
 const ATLAS_MAPS = [
   { fig: 'Hình 2.1', title: 'Bản đồ phân vùng khí hậu xây dựng trên lãnh thổ Việt Nam', file: '/maps/hinh-2-1-khi-hau.jpg' },
@@ -37,10 +45,25 @@ const state = {
   provinceMap: new Map(),
   communes: [],
   communeMap: new Map(),
+  stations: [],
+  stationMap: new Map(),
+  windRoses: {},
+  appendixB: null,
   geomCache: new Map(),
   selectedCommune: null,
   selectedPoint: null,
   matchInfo: null,
+  nearestStations: [],
+  activeNearestStationIdx: 0,
+  showStationsOnMap: false,
+  climateView: {
+    stationId: null,
+    group: 'temp',
+    windRoseMonth: -1,
+  },
+  appBView: {
+    subTab: 'b1',
+  },
   compareIds: [],
   basemap: 'gmaps_road',
   choropleth: 'none',
@@ -62,6 +85,8 @@ let activeTileLayer = null;
 let provinceOutlineLayer = null;
 let choroplethLayer = null;
 let selectedBoundaryLayer = null;
+let stationsLayer = null;
+let stationConnectorLayer = null;
 let activeMarker = null;
 let toastTimer = null;
 
@@ -258,6 +283,8 @@ function initMap() {
 
   choroplethLayer = L.layerGroup().addTo(map);
   selectedBoundaryLayer = L.layerGroup().addTo(map);
+  stationConnectorLayer = L.layerGroup().addTo(map);
+  stationsLayer = L.layerGroup().addTo(map);
 
   map.on('mousemove', (e) => {
     const { lat, lng } = e.latlng;
@@ -269,6 +296,73 @@ function initMap() {
     const { lat, lng } = e.latlng;
     await selectByCoordinate(lat, lng, true);
   });
+}
+
+function findNearestStations(lat, lng, count = 3) {
+  if (!state.stations.length) return [];
+  return state.stations
+    .map((s) => ({ station: s, dist: haversineKm(lat, lng, s.lat, s.lng) }))
+    .sort((a, b) => a.dist - b.dist)
+    .slice(0, count);
+}
+
+function renderStationsOverlay() {
+  if (!stationsLayer) return;
+  stationsLayer.clearLayers();
+  if (!state.showStationsOnMap) {
+    renderStationConnector();
+    return;
+  }
+  const activeSt = state.nearestStations[state.activeNearestStationIdx]?.station;
+  for (const s of state.stations) {
+    const isActive = activeSt && s.id === activeSt.id;
+    const marker = L.circleMarker([s.lat, s.lng], {
+      radius: isActive ? 7.5 : 5,
+      color: '#ffffff',
+      weight: isActive ? 2.2 : 1.5,
+      fillColor: isActive ? '#0d9488' : '#0f766e',
+      fillOpacity: isActive ? 1 : 0.85,
+    });
+    const tAnn = s.c?.a2?.[12];
+    const rAnn = s.c?.a25?.[12];
+    marker.bindTooltip(
+      `<strong>Trạm ${s.n}</strong> (${s.prov})<br/>Cao độ: ${s.elev != null ? formatVnNum(s.elev, 1) + ' m' : '—'}` +
+        `${tAnn != null ? ` • T<sub>TB</sub>: ${formatVnNum(tAnn, 1)}°C` : ''}` +
+        `${rAnn != null ? ` • Mưa: ${Math.round(rAnn)} mm` : ''}` +
+        `${s.hasWR ? '<br/><em>Có bảng Hoa gió A.16</em>' : ''}`,
+      { sticky: true }
+    );
+    marker.on('click', (ev) => {
+      L.DomEvent.stopPropagation(ev);
+      selectByCoordinate(s.lat, s.lng, true);
+    });
+    marker.addTo(stationsLayer);
+  }
+  renderStationConnector();
+}
+
+function renderStationConnector() {
+  if (!stationConnectorLayer) return;
+  stationConnectorLayer.clearLayers();
+  if (!state.showStationsOnMap || !state.selectedPoint) return;
+  const activeEntry = state.nearestStations[state.activeNearestStationIdx];
+  if (!activeEntry) return;
+  const { station, dist } = activeEntry;
+  L.polyline(
+    [
+      [state.selectedPoint.lat, state.selectedPoint.lng],
+      [station.lat, station.lng],
+    ],
+    {
+      color: '#0d9488',
+      weight: 2,
+      dashArray: '6 6',
+      opacity: 0.85,
+      interactive: false,
+    }
+  )
+    .bindTooltip(`Trạm ${station.n} (${dist.toFixed(1)} km)`)
+    .addTo(stationConnectorLayer);
 }
 
 function renderProvinceOutlines() {
@@ -539,6 +633,11 @@ function renderResultPanel() {
   ltPill.className = `risk-pill ${lt.cls}`;
   $('meter-ng').style.width = `${lt.pct}%`;
 
+  // Nearest Meteorological Stations (Appendix A - Table A.1)
+  state.nearestStations = findNearestStations(pt.lat, pt.lng, 3);
+  state.activeNearestStationIdx = 0;
+  renderNearestStationCard();
+
   // Nearby communes
   const nearby = findNearbyCommunes(c, 4);
   $('nearby-list').innerHTML = nearby
@@ -569,9 +668,78 @@ function renderResultPanel() {
   createIcons({ icons, root: $('result-content') });
 }
 
+function renderNearestStationCard() {
+  const pillsEl = $('nearest-stations-pills');
+  const list = state.nearestStations;
+  if (!list.length) {
+    pillsEl.innerHTML = '';
+    return;
+  }
+  pillsEl.innerHTML = list
+    .map(
+      ({ station, dist }, idx) => `
+      <button class="st-pill ${idx === state.activeNearestStationIdx ? 'active' : ''}" data-st-idx="${idx}" type="button">
+        ${station.n} (${dist.toFixed(1)} km)
+      </button>`
+    )
+    .join('');
+
+  pillsEl.querySelectorAll('.st-pill').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.activeNearestStationIdx = Number(btn.dataset.stIdx);
+      renderNearestStationCard();
+    });
+  });
+
+  const active = list[state.activeNearestStationIdx];
+  if (!active) return;
+  const { station: st, dist } = active;
+  const sc = st.c || {};
+
+  $('res-st-name').textContent = `Trạm ${st.n}`;
+  $('res-st-loc').textContent = `${st.comm}, ${st.prov}`;
+  $('res-st-dist').textContent = `Cách ${dist.toFixed(1)} km`;
+  $('res-st-elev').textContent = st.elev != null ? `Cao độ ${formatVnNum(st.elev, 1)} m` : 'Cao độ —';
+
+  const tMean = sc.a2?.[12];
+  const tAbsMax = sc.a5?.[12];
+  const tAbsMin = sc.a6?.[12];
+  $('st-kpi-temp').textContent = tMean != null ? `${formatVnNum(tMean, 1)} °C` : '—';
+  $('st-kpi-temp-ext').textContent =
+    tAbsMax != null && tAbsMin != null ? `Max ${formatVnNum(tAbsMax, 1)}° / Min ${formatVnNum(tAbsMin, 1)}°` : '—';
+
+  const hMean = sc.a10?.[12];
+  const hMin = sc.a12?.[12];
+  $('st-kpi-hum').textContent = hMean != null ? `${Math.round(hMean)} %` : '—';
+  $('st-kpi-hum-ext').textContent = hMin != null ? `Tuyệt đối min: ${Math.round(hMin)}%` : '—';
+
+  const rAnn = sc.a25?.[12];
+  const rDayMax = sc.a26?.[12];
+  $('st-kpi-rain').textContent = rAnn != null ? `${formatVnNum(rAnn, 1)} mm` : '—';
+  $('st-kpi-rain-ext').textContent = rDayMax != null ? `Ngày max: ${formatVnNum(rDayMax, 1)} mm` : '—';
+
+  const sunAnn = sc.a22?.[12];
+  const thunderAnn = sc.a33?.[12];
+  $('st-kpi-sun').textContent = sunAnn != null ? `${formatVnNum(sunAnn, 0)} giờ` : '—';
+  $('st-kpi-sun-ext').textContent = thunderAnn != null ? `Dông: ${formatVnNum(thunderAnn, 1)} ngày/năm` : '—';
+
+  renderStationsOverlay();
+}
+
 /* ================= SUMMARY COPY & PRINT ================= */
 function buildSummaryText(c, pt) {
   const prov = state.provinceMap.get(c.p);
+  const stEntry = state.nearestStations[state.activeNearestStationIdx];
+  const stLines = [];
+  if (stEntry) {
+    const { station: st, dist } = stEntry;
+    const sc = st.c || {};
+    stLines.push(
+      `5. Trạm khí tượng gần nhất (Phụ lục A - Bảng A.1): Trạm ${st.n} (${st.comm}, ${st.prov}) — cách ${dist.toFixed(1)} km, cao độ ${st.elev ?? '—'} m`,
+      `   - Nhiệt độ TB năm (A.2): ${fmtClimateVal(sc.a2?.[12], 1)}°C | Tuyệt đối max/min (A.5/A.6): ${fmtClimateVal(sc.a5?.[12], 1)}°C / ${fmtClimateVal(sc.a6?.[12], 1)}°C`,
+      `   - Độ ẩm TB năm (A.10): ${fmtClimateVal(sc.a10?.[12], 0)}% | Mưa năm (A.25): ${fmtClimateVal(sc.a25?.[12], 1)} mm | Ngày mưa max (A.26): ${fmtClimateVal(sc.a26?.[12], 1)} mm`
+    );
+  }
   return [
     `PHIẾU TRA CỨU SỐ LIỆU ĐIỀU KIỆN TỰ NHIÊN (SỬA ĐỔI 01:2026 QCVN 02:2022/BXD)`,
     `Địa danh: ${c.n}, ${prov?.name || ''}`,
@@ -581,6 +749,7 @@ function buildSummaryText(c, pt) {
     `2. Động đất chu kỳ lặp 500 năm, nền A (Bảng 6.1): agR = ${formatVnNum(c.agR, 2)}×g (${formatVnNum(c.agR * G_GRAVITY, 3)} m/s²)`,
     `3. Phổ phản ứng 2.500 năm, nền B (Bảng 6.2): Ss = ${formatVnNum(c.ss, 2)}×g | S1 = ${formatVnNum(c.s1, 2)}×g`,
     `4. Mật độ sét đánh (Bảng 4.1): Ng = ${formatVnNum(c.ng, 1)} lần/km²/năm`,
+    ...stLines,
   ].join('\n');
 }
 
@@ -589,6 +758,17 @@ function renderPrintSheet() {
   const pt = state.selectedPoint;
   if (!c || !pt) return;
   const prov = state.provinceMap.get(c.p);
+  const stEntry = state.nearestStations[state.activeNearestStationIdx];
+  const st = stEntry?.station;
+  const sc = st?.c || {};
+  const stationRows = st
+    ? `
+        <tr><td>Trạm khí tượng tham chiếu gần nhất</td><td>Bảng A.1</td><td>Trạm ${st.n} (${st.comm})</td><td><strong>Cách ${stEntry.dist.toFixed(1)} km (cao độ ${st.elev ?? '—'} m)</strong></td><td>—</td></tr>
+        <tr><td>Nhiệt độ không khí năm</td><td>Bảng A.2 / A.5 / A.6</td><td>TB / Max tuyệt đối / Min tuyệt đối</td><td><strong>${fmtClimateVal(sc.a2?.[12], 1)} / ${fmtClimateVal(sc.a5?.[12], 1)} / ${fmtClimateVal(sc.a6?.[12], 1)}</strong></td><td>°C</td></tr>
+        <tr><td>Độ ẩm tương đối năm</td><td>Bảng A.10 / A.12</td><td>Trung bình / Min tuyệt đối</td><td><strong>${fmtClimateVal(sc.a10?.[12], 0)} / ${fmtClimateVal(sc.a12?.[12], 0)}</strong></td><td>%</td></tr>
+        <tr><td>Lượng mưa &amp; Nắng năm</td><td>Bảng A.25 / A.26 / A.22</td><td>Tổng mưa / Ngày lớn nhất / Giờ nắng</td><td><strong>${fmtClimateVal(sc.a25?.[12], 1)} mm / ${fmtClimateVal(sc.a26?.[12], 1)} mm / ${fmtClimateVal(sc.a22?.[12], 0)} h</strong></td><td>mm / h</td></tr>
+      `
+    : '';
   $('print-sheet').innerHTML = `
     <h1>PHIẾU TRA CỨU SỐ LIỆU ĐIỀU KIỆN TỰ NHIÊN DÙNG TRONG XÂY DỰNG</h1>
     <p><strong>Căn cứ:</strong> Sửa đổi 01:2026 QCVN 02:2022/BXD — Quy chuẩn kỹ thuật quốc gia về Số liệu điều kiện tự nhiên dùng trong xây dựng</p>
@@ -606,6 +786,7 @@ function renderPrintSheet() {
         <tr><td>Phổ gia tốc chu kỳ ngắn</td><td>Bảng 6.2</td><td>S_S (chu kỳ lặp 2.500 năm, nền B)</td><td><strong>${formatVnNum(c.ss, 2)} × g</strong></td><td>g</td></tr>
         <tr><td>Phổ gia tốc chu kỳ dài</td><td>Bảng 6.2</td><td>S_1 (chu kỳ lặp 2.500 năm, nền B)</td><td><strong>${formatVnNum(c.s1, 2)} × g</strong></td><td>g</td></tr>
         <tr><td>Mật độ sét đánh</td><td>Bảng 4.1</td><td>N_g (trung bình năm)</td><td><strong>${formatVnNum(c.ng, 1)}</strong></td><td>lần/km²/năm</td></tr>
+        ${stationRows}
       </tbody>
     </table>
   `;
@@ -1108,6 +1289,101 @@ function bindEvents() {
   // Lightbox Modal
   $('btn-close-lightbox').addEventListener('click', () => ($('modal-lightbox').hidden = true));
 
+  // PHẦN 2: Toggle 155 meteorological stations overlay on Google Maps
+  $('btn-toggle-stations').addEventListener('click', () => {
+    state.showStationsOnMap = !state.showStationsOnMap;
+    const btn = $('btn-toggle-stations');
+    btn.classList.toggle('active', state.showStationsOnMap);
+    btn.setAttribute('aria-pressed', String(state.showStationsOnMap));
+    renderStationsOverlay();
+    showToast(
+      state.showStationsOnMap
+        ? 'Đã bật mạng lưới 155 trạm khí tượng (Bảng A.1) trên bản đồ.'
+        : 'Đã ẩn lớp trạm khí tượng.'
+    );
+  });
+
+  // Jump from nearest station card -> Climate Workbench (Phụ lục A)
+  $('btn-open-station-detail').addEventListener('click', () => {
+    const active = state.nearestStations[state.activeNearestStationIdx];
+    if (active?.station) {
+      openStationInClimateView(active.station.id);
+    }
+  });
+
+  // View 4: Climate Station Workbench controls
+  $('climate-filter-province').addEventListener('change', () => {
+    populateClimateStationSelect($('climate-filter-province').value);
+    const firstVal = $('climate-select-station').value;
+    if (firstVal) {
+      state.climateView.stationId = firstVal;
+      renderClimateWorkbench();
+    }
+  });
+
+  $('climate-select-station').addEventListener('change', (e) => {
+    state.climateView.stationId = e.target.value;
+    renderClimateWorkbench();
+  });
+
+  $('select-windrose-month').addEventListener('change', (e) => {
+    state.climateView.windRoseMonth = Number(e.target.value);
+    renderClimateWorkbench();
+  });
+
+  $('climate-subtabs').querySelectorAll('.subtab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.climateView.group = btn.dataset.group;
+      $('climate-subtabs').querySelectorAll('.subtab-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.group === state.climateView.group);
+      });
+      const st = state.stationMap.get(state.climateView.stationId);
+      if (st) {
+        $('climate-tables-container').innerHTML = renderStationMonthlyTable(st, state.climateView.group);
+      }
+    });
+  });
+
+  $('btn-climate-to-map').addEventListener('click', async () => {
+    const st = state.stationMap.get(state.climateView.stationId);
+    if (!st) return;
+    if (!state.showStationsOnMap) {
+      state.showStationsOnMap = true;
+      $('btn-toggle-stations').classList.add('active');
+      $('btn-toggle-stations').setAttribute('aria-pressed', 'true');
+    }
+    switchView('map');
+    await selectByCoordinate(st.lat, st.lng, true);
+    showToast(`Đã định vị Trạm khí tượng ${st.n} trên bản đồ.`);
+  });
+
+  $('btn-export-station-csv').addEventListener('click', () => {
+    const st = state.stationMap.get(state.climateView.stationId);
+    if (!st) return;
+    const csv = buildStationCsv(st);
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `qcvn02-2026-tram-${st.s.replace(/\s+/g, '-')}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast(`Đã xuất toàn bộ bảng khí hậu Trạm ${st.n} ra file CSV.`);
+  });
+
+  // View 5: Appendix B controls
+  $('appb-subtabs').querySelectorAll('.subtab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.appBView.subTab = btn.dataset.appb;
+      $('appb-subtabs').querySelectorAll('.subtab-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.appb === state.appBView.subTab);
+      });
+      renderAppendixBView();
+    });
+  });
+  $('appb-search').addEventListener('input', renderAppendixBView);
+  $('appb-province').addEventListener('change', renderAppendixBView);
+
   // Backdrop click / Escape to close modals
   ['modal-compare', 'modal-settings', 'modal-lightbox'].forEach((mid) => {
     $(mid).addEventListener('click', (e) => {
@@ -1123,6 +1399,61 @@ function bindEvents() {
   });
 }
 
+/* ================= PHẦN 2: CLIMATE WORKBENCH & APPENDIX B ================= */
+function populateClimateStationSelect(provFilter = '') {
+  const select = $('climate-select-station');
+  const filtered = state.stations.filter((s) => !provFilter || String(s.p) === String(provFilter));
+  select.innerHTML = filtered
+    .map(
+      (s) =>
+        `<option value="${s.id}">Trạm ${s.n} — ${s.prov}${s.hasWR ? ' ★ Hoa gió' : ''}</option>`
+    )
+    .join('');
+  if (state.climateView.stationId && filtered.some((s) => s.id === state.climateView.stationId)) {
+    select.value = state.climateView.stationId;
+  } else if (filtered.length) {
+    state.climateView.stationId = filtered[0].id;
+    select.value = filtered[0].id;
+  }
+}
+
+function openStationInClimateView(stationId) {
+  state.climateView.stationId = stationId;
+  $('climate-filter-province').value = '';
+  populateClimateStationSelect('');
+  $('climate-select-station').value = stationId;
+  renderClimateWorkbench();
+  switchView('climate');
+}
+
+function renderClimateWorkbench() {
+  const st = state.stationMap.get(state.climateView.stationId) || state.stations[0];
+  if (!st) return;
+  state.climateView.stationId = st.id;
+  const sc = st.c || {};
+
+  $('cl-st-title').textContent = `Trạm khí tượng ${st.n}`;
+  $('cl-st-subtitle').textContent = `${st.comm} • ${st.prov} (Mã ${st.id})`;
+  $('cl-st-coords').textContent = `${st.lat.toFixed(2)}°N, ${st.lng.toFixed(2)}°E`;
+  $('cl-st-elev').textContent = st.elev != null ? `${formatVnNum(st.elev, 1)} m` : '—';
+  $('cl-st-tmean').textContent = sc.a2?.[12] != null ? `${formatVnNum(sc.a2[12], 1)} °C` : '—';
+  $('cl-st-rain').textContent = sc.a25?.[12] != null ? `${formatVnNum(sc.a25[12], 1)} mm` : '—';
+
+  $('climate-chart-box').innerHTML = renderClimateChartSVG(st);
+  const wrData = state.windRoses?.[st.id] || null;
+  $('climate-windrose-box').innerHTML = renderWindRoseSection(wrData, state.climateView.windRoseMonth);
+  $('climate-tables-container').innerHTML = renderStationMonthlyTable(st, state.climateView.group);
+}
+
+function renderAppendixBView() {
+  const filtersEl = $('appb-filters');
+  const sub = state.appBView.subTab;
+  filtersEl.style.display = sub === 'b1' ? 'none' : 'flex';
+  const query = $('appb-search').value;
+  const prov = $('appb-province').value;
+  $('appb-content').innerHTML = renderAppendixBContent(state.appendixB, sub, query, prov);
+}
+
 /* ================= BOOTSTRAP ================= */
 async function init() {
   loadSavedState();
@@ -1136,17 +1467,27 @@ async function init() {
     ]);
     state.provinces = provs;
     state.communes = comms;
+    if (embedded.stations) state.stations = await decodeEmbeddedJson(embedded.stations);
+    if (embedded.windRoses) state.windRoses = await decodeEmbeddedJson(embedded.windRoses);
+    if (embedded.appendixB) state.appendixB = await decodeEmbeddedJson(embedded.appendixB);
   } else {
-    const [provsRes, commsRes] = await Promise.all([
+    const [provsRes, commsRes, stRes, wrRes, abRes] = await Promise.all([
       fetch('./data/provinces.json'),
       fetch('./data/communes.json'),
+      fetch('./data/stations.json'),
+      fetch('./data/wind_roses.json'),
+      fetch('./data/appendix_b.json'),
     ]);
     state.provinces = await provsRes.json();
     state.communes = await commsRes.json();
+    if (stRes.ok) state.stations = await stRes.json();
+    if (wrRes.ok) state.windRoses = await wrRes.json();
+    if (abRes.ok) state.appendixB = await abRes.json();
   }
 
   for (const p of state.provinces) state.provinceMap.set(p.id, p);
   for (const c of state.communes) state.communeMap.set(c.id, c);
+  for (const s of state.stations) state.stationMap.set(s.id, s);
 
   // Populate province dropdowns
   const provOptions = state.provinces
@@ -1155,11 +1496,30 @@ async function init() {
   $('select-province').insertAdjacentHTML('beforeend', provOptions);
   $('table-filter-province').insertAdjacentHTML('beforeend', provOptions);
 
+  const stProvCounts = new Map();
+  for (const s of state.stations) stProvCounts.set(s.p, (stProvCounts.get(s.p) || 0) + 1);
+  const stProvOptions = state.provinces
+    .map((p) => `<option value="${p.id}">${p.id}. ${p.name} (${stProvCounts.get(p.id) || 0} trạm)</option>`)
+    .join('');
+  $('climate-filter-province').insertAdjacentHTML('beforeend', stProvOptions);
+
+  const appBProvOptions = state.provinces
+    .map((p) => `<option value="${p.name.replace(/^(Tỉnh|Thành phố)\s+/i, '')}">${p.name}</option>`)
+    .join('');
+  $('appb-province').insertAdjacentHTML('beforeend', appBProvOptions);
+
   initMap();
   bindEvents();
   renderAtlas();
   applyTableFilters();
   updateCompareBadge();
+
+  // Default Climate Workbench to Hanoi (Trạm Láng) if available, else first station
+  const langSt = state.stations.find((s) => s.s === 'lang') || state.stations[0];
+  if (langSt) state.climateView.stationId = langSt.id;
+  populateClimateStationSelect('');
+  renderClimateWorkbench();
+  renderAppendixBView();
 
   // Default initial coordinate lookup: Hanoi center (Phuong Hoan Kiem)
   await selectByCoordinate(21.02851, 105.85417, true);
@@ -1169,3 +1529,4 @@ init().catch((err) => {
   console.error(err);
   showToast('Lỗi tải dữ liệu QCVN 02. Vui lòng thử tải lại trang.');
 });
+

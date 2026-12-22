@@ -48,10 +48,13 @@ async function main() {
   const cssPath = path.join(TMP_DIST, 'bundle.css');
   const cssCode = fs.existsSync(cssPath) ? fs.readFileSync(cssPath, 'utf-8') : '';
 
-  console.log('2. Compressing QCVN 02 data (34 provinces, 3,321 communes & boundary polygons)...');
+  console.log('2. Compressing QCVN 02 data (34 provinces, 3,321 communes, 155 stations & Appendix B)...');
   const embedded = {
     provinces: gzipBase64(path.join(PUBLIC_DIR, 'data', 'provinces.json')),
     communes: gzipBase64(path.join(PUBLIC_DIR, 'data', 'communes.json')),
+    stations: gzipBase64(path.join(PUBLIC_DIR, 'data', 'stations.json')),
+    windRoses: gzipBase64(path.join(PUBLIC_DIR, 'data', 'wind_roses.json')),
+    appendixB: gzipBase64(path.join(PUBLIC_DIR, 'data', 'appendix_b.json')),
     geoms: {},
     maps: {},
   };

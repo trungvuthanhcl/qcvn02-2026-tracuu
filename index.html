@@ -30,7 +30,7 @@
           </div>
           <div class="brand-text">
             <h1>QCVN 02:2022/BXD <span class="brand-amend">Sửa đổi 01:2026</span></h1>
-            <p class="brand-sub">Số liệu điều kiện tự nhiên xây dựng • 34 Tỉnh/TP • 3.321 Xã/Phường/Đặc khu</p>
+            <p class="brand-sub">34 Tỉnh/TP • 3.321 Xã/Phường/Đặc khu • 155 Trạm khí tượng (Phần 1 &amp; 2)</p>
           </div>
         </div>
 
@@ -38,6 +38,14 @@
           <button id="nav-map" class="nav-tab active" data-view="map" type="button">
             <i data-lucide="map-pin"></i>
             <span>Bản đồ &amp; Tra cứu</span>
+          </button>
+          <button id="nav-climate" class="nav-tab" data-view="climate" type="button">
+            <i data-lucide="cloud-sun"></i>
+            <span>Khí hậu Trạm</span>
+          </button>
+          <button id="nav-extreme" class="nav-tab" data-view="extreme" type="button">
+            <i data-lucide="cloud-lightning"></i>
+            <span>Cực đoan (PL B)</span>
           </button>
           <button id="nav-table" class="nav-tab" data-view="table" type="button">
             <i data-lucide="table-2"></i>
@@ -311,6 +319,57 @@
                   </div>
                 </section>
 
+                <!-- Section 4: Nearest Meteorological Station (Appendix A) -->
+                <section class="param-section" aria-labelledby="sec-station-title">
+                  <div class="param-section-head">
+                    <div class="section-title-group">
+                      <span class="section-dot dot-climate"></span>
+                      <h3 id="sec-station-title">Trạm khí tượng gần nhất</h3>
+                    </div>
+                    <span class="table-ref">Phụ lục A • Bảng A.1</span>
+                  </div>
+                  <div id="nearest-stations-pills" class="nearest-st-pills" aria-label="3 trạm khí tượng gần nhất"></div>
+                  <div class="station-summary-card">
+                    <div class="st-head-row">
+                      <div>
+                        <strong id="res-st-name" class="st-title">—</strong>
+                        <p id="res-st-loc" class="st-sub">—</p>
+                      </div>
+                      <div class="st-dist-col mono">
+                        <span id="res-st-dist" class="st-dist-badge">—</span>
+                        <span id="res-st-elev" class="st-elev-sub">—</span>
+                      </div>
+                    </div>
+                    <div class="st-kpi-grid">
+                      <div class="st-kpi-cell">
+                        <span class="st-kpi-label">Nhiệt độ TB / Cực trị</span>
+                        <strong id="st-kpi-temp" class="st-kpi-val mono">—</strong>
+                        <span id="st-kpi-temp-ext" class="st-kpi-sub mono">—</span>
+                      </div>
+                      <div class="st-kpi-cell">
+                        <span class="st-kpi-label">Độ ẩm TB / Min</span>
+                        <strong id="st-kpi-hum" class="st-kpi-val mono">—</strong>
+                        <span id="st-kpi-hum-ext" class="st-kpi-sub mono">—</span>
+                      </div>
+                      <div class="st-kpi-cell">
+                        <span class="st-kpi-label">Tổng mưa năm / Ngày max</span>
+                        <strong id="st-kpi-rain" class="st-kpi-val mono">—</strong>
+                        <span id="st-kpi-rain-ext" class="st-kpi-sub mono">—</span>
+                      </div>
+                      <div class="st-kpi-cell">
+                        <span class="st-kpi-label">Giờ nắng / Ngày dông</span>
+                        <strong id="st-kpi-sun" class="st-kpi-val mono">—</strong>
+                        <span id="st-kpi-sun-ext" class="st-kpi-sub mono">—</span>
+                      </div>
+                    </div>
+                    <button id="btn-open-station-detail" class="btn-station-detail" type="button">
+                      <i data-lucide="bar-chart-3"></i>
+                      <span>Xem đầy đủ 22 bảng khí hậu &amp; Hoa gió 8 hướng</span>
+                      <i data-lucide="arrow-right"></i>
+                    </button>
+                  </div>
+                </section>
+
                 <!-- Nearby Communes -->
                 <section class="param-section" aria-labelledby="sec-nearby-title">
                   <div class="param-section-head">
@@ -350,6 +409,11 @@
                   <option value="lightning">Mật độ sét Ng (Bảng 4.1)</option>
                 </select>
               </div>
+
+              <button id="btn-toggle-stations" class="map-toggle-pill" type="button" aria-pressed="false" title="Hiển thị 155 trạm khí tượng (Bảng A.1) trên bản đồ">
+                <i data-lucide="radio-tower"></i>
+                <span>Trạm KT (155)</span>
+              </button>
             </div>
 
             <!-- Floating Map Quick Actions (Right) -->
@@ -455,6 +519,146 @@
               </div>
             </div>
             <div id="atlas-grid" class="atlas-grid"></div>
+          </div>
+        </section>
+
+        <!-- VIEW 4: METEOROLOGICAL STATION CLIMATE (PHỤ LỤC A) -->
+        <section id="view-climate" class="view-pane" aria-label="Số liệu khí hậu khí tượng theo 155 trạm (Phụ lục A)">
+          <div class="climate-view-container">
+            <div class="climate-toolbar">
+              <div class="climate-selectors">
+                <select id="climate-filter-province" class="select-input">
+                  <option value="">Tất cả 34 Tỉnh / TP (155 trạm)</option>
+                </select>
+                <select id="climate-select-station" class="select-input climate-station-select"></select>
+              </div>
+              <div class="climate-toolbar-actions">
+                <button id="btn-climate-to-map" class="btn-outline-sm" type="button">
+                  <i data-lucide="map-pin"></i>
+                  <span>Xem trạm trên Google Maps</span>
+                </button>
+                <button id="btn-export-station-csv" class="btn-primary" type="button">
+                  <i data-lucide="download"></i>
+                  <span>Xuất CSV trạm này</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="climate-station-banner">
+              <div>
+                <span class="match-tag">Phụ lục A • Bảng A.1 → A.35</span>
+                <h2 id="cl-st-title" class="cl-st-title">—</h2>
+                <p id="cl-st-subtitle" class="cl-st-sub">—</p>
+              </div>
+              <div class="cl-st-meta-grid mono">
+                <div class="cl-meta-pill">
+                  <span>Vĩ độ / Kinh độ</span>
+                  <strong id="cl-st-coords">—</strong>
+                </div>
+                <div class="cl-meta-pill">
+                  <span>Cao độ trạm</span>
+                  <strong id="cl-st-elev">—</strong>
+                </div>
+                <div class="cl-meta-pill">
+                  <span>Nhiệt độ TB năm</span>
+                  <strong id="cl-st-tmean">—</strong>
+                </div>
+                <div class="cl-meta-pill">
+                  <span>Tổng mưa năm</span>
+                  <strong id="cl-st-rain">—</strong>
+                </div>
+              </div>
+            </div>
+
+            <!-- Charts Row: Monthly Temp/Rain + 8-Dir Wind Rose -->
+            <div class="climate-charts-grid">
+              <div class="climate-card">
+                <div class="climate-card-head">
+                  <div>
+                    <h3>Biểu đồ Nhiệt độ &amp; Lượng mưa theo tháng</h3>
+                    <span class="card-sub">Bảng A.2 (TB), A.3 (Cao nhất TB), A.4 (Thấp nhất TB) &amp; A.25 (Mưa)</span>
+                  </div>
+                  <div class="chart-legend-inline">
+                    <span><i class="lg-swatch lg-rain"></i>Mưa (mm)</span>
+                    <span><i class="lg-swatch lg-tmean"></i>T<sub>TB</sub> (°C)</span>
+                    <span><i class="lg-swatch lg-tmax"></i>T<sub>max</sub></span>
+                    <span><i class="lg-swatch lg-tmin"></i>T<sub>min</sub></span>
+                  </div>
+                </div>
+                <div id="climate-chart-box" class="climate-chart-box"></div>
+              </div>
+
+              <div class="climate-card">
+                <div class="climate-card-head">
+                  <div>
+                    <h3>Hoa gió 8 hướng &amp; Tần suất lặng gió</h3>
+                    <span class="card-sub">Bảng A.16 — Tần suất P (%) &amp; Vận tốc V (m/s)</span>
+                  </div>
+                  <select id="select-windrose-month" class="select-input select-sm" aria-label="Chọn tháng xem hoa gió">
+                    <option value="-1">Trung bình năm</option>
+                    <option value="0">Tháng 1</option>
+                    <option value="1">Tháng 2</option>
+                    <option value="2">Tháng 3</option>
+                    <option value="3">Tháng 4</option>
+                    <option value="4">Tháng 5</option>
+                    <option value="5">Tháng 6</option>
+                    <option value="6">Tháng 7</option>
+                    <option value="7">Tháng 8</option>
+                    <option value="8">Tháng 9</option>
+                    <option value="9">Tháng 10</option>
+                    <option value="10">Tháng 11</option>
+                    <option value="11">Tháng 12</option>
+                  </select>
+                </div>
+                <div id="climate-windrose-box"></div>
+              </div>
+            </div>
+
+            <!-- 22 Monthly Tables Grouped by Sub-tabs -->
+            <div class="climate-card">
+              <div class="climate-subtabs" id="climate-subtabs" role="tablist">
+                <button class="subtab-btn active" data-group="temp" type="button">Nhiệt độ (A.2–A.7)</button>
+                <button class="subtab-btn" data-group="humidity" type="button">Độ ẩm (A.9–A.12)</button>
+                <button class="subtab-btn" data-group="wind" type="button">Gió TB (A.15)</button>
+                <button class="subtab-btn" data-group="solar" type="button">Nắng &amp; Bức xạ (A.18–A.22)</button>
+                <button class="subtab-btn" data-group="rain" type="button">Mưa &amp; Hiện tượng (A.25–A.35)</button>
+              </div>
+              <div id="climate-tables-container"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 5: EXTREME WEATHER & HAZARDS (PHỤ LỤC B) -->
+        <section id="view-extreme" class="view-pane" aria-label="Thống kê thời tiết và hiện tượng tự nhiên cực đoan (Phụ lục B)">
+          <div class="extreme-view-container">
+            <div class="extreme-header">
+              <div>
+                <h2>Phụ lục B — Thống kê Bão, Tố lốc, Lũ lịch sử &amp; Lũ quét</h2>
+                <p>Số liệu tổng hợp lịch sử theo Sửa đổi 01:2026 QCVN 02:2022/BXD (Bảng B.1, B.3, B.4, B.5 và B.6).</p>
+              </div>
+            </div>
+
+            <div class="extreme-toolbar">
+              <div class="climate-subtabs" id="appb-subtabs" role="tablist">
+                <button class="subtab-btn active" data-appb="b1" type="button">B.1 Tần suất bão</button>
+                <button class="subtab-btn" data-appb="b3" type="button">B.3 Thống kê bão (281)</button>
+                <button class="subtab-btn" data-appb="b4" type="button">B.4 Tố lốc (301)</button>
+                <button class="subtab-btn" data-appb="b5" type="button">B.5 Lũ lịch sử (60)</button>
+                <button class="subtab-btn" data-appb="b6" type="button">B.6 Lũ quét (566)</button>
+              </div>
+
+              <div class="extreme-filters" id="appb-filters">
+                <div class="search-wrap">
+                  <i data-lucide="search" class="search-icon"></i>
+                  <input id="appb-search" type="text" class="text-input search-input" placeholder="Tìm theo tỉnh, xã, tên bão, sông..." />
+                </div>
+                <select id="appb-province" class="select-input">
+                  <option value="">Tất cả Tỉnh / Vùng</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="climate-card" id="appb-content"></div>
           </div>
         </section>
       </main>

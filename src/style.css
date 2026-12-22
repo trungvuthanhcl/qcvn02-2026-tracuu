@@ -80,11 +80,11 @@ body {
   flex-shrink: 0;
   background: var(--bg-surface);
   border-bottom: 1px solid var(--border-subtle);
-  padding: 0 16px;
+  padding: 0 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 10px;
   z-index: 40;
   box-shadow: var(--shadow-sm);
 }
@@ -92,13 +92,14 @@ body {
 .topbar-brand {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 9px;
   min-width: 0;
+  flex-shrink: 1;
 }
 
 .brand-mark {
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   border-radius: 9px;
   background: var(--accent);
   color: #fff;
@@ -115,30 +116,30 @@ body {
 
 .brand-text h1 {
   margin: 0;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
   letter-spacing: -0.015em;
   line-height: 1.25;
   color: var(--ink-primary);
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   white-space: nowrap;
 }
 
 .brand-amend {
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 600;
   color: var(--accent);
   background: var(--accent-soft);
-  padding: 2px 7px;
+  padding: 2px 6px;
   border-radius: 5px;
   letter-spacing: 0.01em;
 }
 
 .brand-sub {
   margin: 0;
-  font-size: 11.5px;
+  font-size: 11px;
   color: var(--ink-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -148,24 +149,25 @@ body {
 .topbar-nav {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   background: var(--bg-canvas);
-  padding: 4px;
+  padding: 3px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-subtle);
+  flex-shrink: 0;
 }
 
 .nav-tab {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 6px 13px;
+  gap: 5px;
+  padding: 6px 10px;
   border: none;
   border-radius: 7px;
   background: transparent;
   color: var(--ink-secondary);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 500;
   cursor: pointer;
   transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
@@ -173,8 +175,9 @@ body {
 }
 
 .nav-tab svg {
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
 }
 
 .nav-tab:hover {
@@ -192,22 +195,24 @@ body {
 .topbar-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .btn-utility {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 7px 12px;
+  gap: 5px;
+  padding: 6px 10px;
   border-radius: 8px;
   border: 1px solid var(--border-subtle);
   background: var(--bg-surface);
   color: var(--ink-primary);
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 500;
   cursor: pointer;
+  white-space: nowrap;
   transition: border-color 0.15s ease, background 0.15s ease;
 }
 
@@ -1827,5 +1832,602 @@ body {
   }
   .map-stage {
     height: 46%;
+  }
+}
+
+/* ================= PHẦN 2: STATIONS, CLIMATE (PL A) & EXTREME (PL B) ================= */
+.dot-climate {
+  background: hsl(172, 68%, 34%);
+}
+
+.nearest-st-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 9px;
+}
+
+.st-pill {
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--ink-secondary);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.st-pill:hover {
+  border-color: hsl(172, 68%, 34%);
+  color: hsl(172, 68%, 28%);
+}
+
+.st-pill.active {
+  background: hsl(172, 68%, 34%);
+  border-color: hsl(172, 68%, 34%);
+  color: #fff;
+  font-weight: 600;
+}
+
+.station-summary-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 10px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.st-head-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.st-title {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.st-sub {
+  margin: 1px 0 0;
+  font-size: 11.5px;
+  color: var(--ink-muted);
+}
+
+.st-dist-col {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.st-dist-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  color: hsl(172, 72%, 26%);
+  background: hsl(170, 62%, 92%);
+  padding: 2px 7px;
+  border-radius: 5px;
+}
+
+.st-elev-sub {
+  display: block;
+  font-size: 10.5px;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+.st-kpi-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.st-kpi-cell {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: 7px;
+  padding: 7px 9px;
+  display: flex;
+  flex-direction: column;
+}
+
+.st-kpi-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.st-kpi-val {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--ink-primary);
+  margin-top: 2px;
+}
+
+.st-kpi-sub {
+  font-size: 10.5px;
+  color: var(--ink-secondary);
+}
+
+.btn-station-detail {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid hsl(172, 60%, 34%);
+  background: hsl(172, 58%, 95%);
+  color: hsl(172, 74%, 24%);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-station-detail svg {
+  width: 14px;
+  height: 14px;
+}
+
+.btn-station-detail:hover {
+  background: hsl(172, 68%, 34%);
+  color: #fff;
+}
+
+.map-toggle-pill {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 9px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.96);
+  color: var(--ink-secondary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--shadow-md);
+  transition: all 0.15s ease;
+}
+
+.map-toggle-pill svg {
+  width: 14px;
+  height: 14px;
+  color: hsl(172, 68%, 34%);
+}
+
+.map-toggle-pill:hover {
+  border-color: hsl(172, 68%, 34%);
+  color: var(--ink-primary);
+}
+
+.map-toggle-pill.active {
+  background: hsl(172, 68%, 32%);
+  border-color: hsl(172, 68%, 32%);
+  color: #fff;
+}
+
+.map-toggle-pill.active svg {
+  color: #fff;
+}
+
+/* ================= VIEW 4: CLIMATE WORKBENCH ================= */
+#view-climate,
+#view-extreme {
+  overflow-y: auto;
+  background: var(--bg-canvas);
+}
+
+.climate-view-container,
+.extreme-view-container {
+  max-width: 1440px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 18px 22px 42px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.climate-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--bg-surface);
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sm);
+}
+
+.climate-selectors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex: 1;
+}
+
+.climate-selectors .select-input {
+  width: auto;
+  min-width: 220px;
+}
+
+.climate-station-select {
+  min-width: 280px !important;
+  font-weight: 600;
+}
+
+.climate-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.climate-toolbar-actions .btn-outline-sm {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+}
+
+.climate-toolbar-actions .btn-outline-sm svg {
+  width: 14px;
+  height: 14px;
+  color: var(--accent);
+}
+
+.climate-station-banner {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 16px 18px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  box-shadow: var(--shadow-sm);
+}
+
+.cl-st-title {
+  margin: 4px 0 2px;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.cl-st-sub {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--ink-secondary);
+}
+
+.cl-st-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(125px, 1fr));
+  gap: 8px;
+}
+
+.cl-meta-pill {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 8px 11px;
+  display: flex;
+  flex-direction: column;
+}
+
+.cl-meta-pill span {
+  font-size: 11px;
+  color: var(--ink-muted);
+  font-family: var(--font-sans);
+}
+
+.cl-meta-pill strong {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-primary);
+  margin-top: 2px;
+}
+
+.climate-charts-grid {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 14px;
+}
+
+.climate-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 15px 16px;
+  box-shadow: var(--shadow-sm);
+}
+
+.climate-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.climate-card-head h3 {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+}
+
+.card-sub {
+  display: block;
+  font-size: 11.5px;
+  color: var(--ink-muted);
+}
+
+.chart-legend-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+}
+
+.chart-legend-inline span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.lg-swatch {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+}
+
+.lg-rain { background: rgba(29, 114, 184, 0.35); border: 1px solid #1d72b8; }
+.lg-tmean { background: #c2410c; }
+.lg-tmax { background: #ef4444; }
+.lg-tmin { background: #0d9488; }
+
+.climate-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.select-sm {
+  height: 31px !important;
+  font-size: 12px !important;
+  width: auto !important;
+  min-width: 140px;
+}
+
+.wind-rose-wrap {
+  display: grid;
+  grid-template-columns: 230px 1fr;
+  gap: 12px;
+  align-items: center;
+}
+
+.wind-rose-svg {
+  width: 100%;
+  max-width: 230px;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+}
+
+.wind-rose-empty,
+.climate-empty-chart {
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--ink-muted);
+  font-size: 13px;
+  background: var(--bg-subtle);
+  border-radius: 8px;
+}
+
+.mini-climate-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.mini-climate-table th,
+.mini-climate-table td {
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--border-subtle);
+  text-align: left;
+}
+
+.mini-climate-table th {
+  font-size: 11px;
+  color: var(--ink-secondary);
+  background: var(--bg-subtle);
+}
+
+.mini-climate-table .num {
+  text-align: right;
+  font-family: var(--font-mono);
+}
+
+.mini-climate-table .calm-row {
+  background: var(--accent-soft);
+}
+
+.climate-subtabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  padding-bottom: 10px;
+}
+
+.subtab-btn {
+  padding: 6px 12px;
+  border-radius: 7px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+  color: var(--ink-secondary);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.subtab-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.subtab-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.climate-table-scroll {
+  overflow-x: auto;
+}
+
+.climate-monthly-table th,
+.climate-monthly-table td {
+  padding: 8px 9px;
+  font-size: 12.5px;
+}
+
+.climate-monthly-table .year-col {
+  font-weight: 700;
+  background: hsla(208, 75%, 94%, 0.55);
+  color: var(--accent);
+}
+
+.unit-tag {
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.muted-cell {
+  color: var(--ink-muted);
+  font-style: italic;
+}
+
+.a27-box {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.a27-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.a27-head h4 {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+/* ================= VIEW 5: APPENDIX B ================= */
+.extreme-header h2 {
+  margin: 0 0 3px;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.extreme-header p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+
+.extreme-toolbar {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  box-shadow: var(--shadow-sm);
+}
+
+.extreme-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.extreme-filters .search-wrap {
+  flex: 1;
+  min-width: 240px;
+  max-width: 420px;
+}
+
+.extreme-filters .select-input {
+  width: auto;
+  min-width: 220px;
+}
+
+.appb-intro {
+  font-size: 13px;
+  color: var(--ink-secondary);
+  margin-bottom: 10px;
+}
+
+.appb-scroll {
+  max-height: 58vh;
+  overflow: auto;
+}
+
+.wrap-cell {
+  white-space: normal !important;
+  min-width: 220px;
+  max-width: 420px;
+  line-height: 1.4;
+}
+
+.storm-pill {
+  display: inline-block;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: hsl(18, 86%, 93%);
+  color: hsl(16, 80%, 34%);
+}
+
+@media (max-width: 1120px) {
+  .climate-charts-grid {
+    grid-template-columns: 1fr;
+  }
+  .cl-st-meta-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 720px) {
+  .wind-rose-wrap {
+    grid-template-columns: 1fr;
   }
 }
