@@ -1,0 +1,753 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>QCVN 02:2022/BXD (Sửa đổi 01:2026) — Tra cứu Số liệu Điều kiện Tự nhiên Xây dựng</title>
+    <meta
+      name="description"
+      content="Ứng dụng tra cứu số liệu điều kiện tự nhiên dùng trong xây dựng theo Sửa đổi 01:2026 QCVN 02:2022/BXD cho 34 tỉnh/thành phố và 3.321 xã, phường, đặc khu, tích hợp Google Maps và tra cứu theo tọa độ."
+    />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <script type="module" crossorigin src="./assets/index-Cgk5mlo3.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-B8T14skh.css">
+  </head>
+  <body>
+    <div id="app">
+      <!-- Top Command Header -->
+      <header class="topbar" role="banner">
+        <div class="topbar-brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 3v3M12 18v3M3 12h3M18 12h3" />
+              <circle cx="12" cy="12" r="2.5" fill="currentColor" />
+            </svg>
+          </div>
+          <div class="brand-text">
+            <h1>QCVN 02:2022/BXD <span class="brand-amend">Sửa đổi 01:2026</span></h1>
+            <p class="brand-sub">34 Tỉnh/TP • 3.321 Xã/Phường/Đặc khu • 155 Trạm khí tượng (Phần 1 &amp; 2)</p>
+          </div>
+        </div>
+
+        <nav class="topbar-nav" aria-label="Chuyển chế độ xem">
+          <button id="nav-map" class="nav-tab active" data-view="map" type="button">
+            <i data-lucide="map-pin"></i>
+            <span>Bản đồ &amp; Tra cứu</span>
+          </button>
+          <button id="nav-climate" class="nav-tab" data-view="climate" type="button">
+            <i data-lucide="cloud-sun"></i>
+            <span>Khí hậu Trạm</span>
+          </button>
+          <button id="nav-extreme" class="nav-tab" data-view="extreme" type="button">
+            <i data-lucide="cloud-lightning"></i>
+            <span>Cực đoan (PL B)</span>
+          </button>
+          <button id="nav-table" class="nav-tab" data-view="table" type="button">
+            <i data-lucide="table-2"></i>
+            <span>Bảng 3.321 Xã</span>
+          </button>
+          <button id="nav-atlas" class="nav-tab" data-view="atlas" type="button">
+            <i data-lucide="layers"></i>
+            <span>Bản đồ Quy chuẩn</span>
+          </button>
+        </nav>
+
+        <div class="topbar-actions">
+          <button id="btn-compare-drawer" class="btn-utility" type="button" title="So sánh các vị trí đã lưu">
+            <i data-lucide="git-compare-arrows"></i>
+            <span>So sánh</span>
+            <span id="compare-badge" class="count-badge" hidden>0</span>
+          </button>
+          <button id="btn-settings" class="btn-utility" type="button" title="Cài đặt kết nối Google Maps">
+            <i data-lucide="settings-2"></i>
+            <span class="hide-sm">Google Maps</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Workspace Container -->
+      <main class="workspace">
+        <!-- VIEW 1: MAP & LOOKUP -->
+        <section id="view-map" class="view-pane active" aria-label="Tra cứu bản đồ và tọa độ">
+          <!-- Left Engineering Control & Result Sidebar -->
+          <aside class="sidebar" aria-label="Bảng điều khiển và kết quả tra cứu">
+            <!-- Lookup Box -->
+            <div class="lookup-box">
+              <!-- Mode Toggle -->
+              <div class="mode-switch" role="tablist" aria-label="Phương thức tra cứu">
+                <button id="tab-mode-coord" class="mode-btn active" role="tab" aria-selected="true" data-mode="coord" type="button">
+                  <i data-lucide="crosshair"></i>
+                  <span>Tọa độ / Google Maps</span>
+                </button>
+                <button id="tab-mode-admin" class="mode-btn" role="tab" aria-selected="false" data-mode="admin" type="button">
+                  <i data-lucide="search"></i>
+                  <span>Địa danh Tỉnh / Xã</span>
+                </button>
+              </div>
+
+              <!-- Coordinate / Google Maps URL Panel -->
+              <div id="panel-mode-coord" class="lookup-panel active">
+                <label class="field-label" for="input-coord">
+                  Nhập tọa độ (Vĩ độ, Kinh độ / DMS) hoặc dán link Google Maps
+                </label>
+                <div class="coord-input-row">
+                  <input
+                    id="input-coord"
+                    type="text"
+                    class="text-input mono"
+                    placeholder="VD: 21.0285, 105.8542 hoặc link google.com/maps/..."
+                    autocomplete="off"
+                  />
+                  <button id="btn-lookup-coord" class="btn-primary" type="button" title="Tra cứu từ tọa độ">
+                    <i data-lucide="locate-fixed"></i>
+                    <span>Tra cứu</span>
+                  </button>
+                </div>
+                <div class="coord-helper-row">
+                  <button id="btn-use-gps" class="btn-ghost-sm" type="button">
+                    <i data-lucide="navigation"></i>
+                    <span>Vị trí GPS</span>
+                  </button>
+                  <span class="coord-hint">hoặc nhấp trực tiếp trên bản đồ</span>
+                </div>
+                <div class="quick-presets" aria-label="Tọa độ mẫu nhanh">
+                  <span class="presets-label">Mẫu nhanh:</span>
+                  <button class="preset-chip" data-lat="21.02851" data-lng="105.85417" type="button">Hà Nội</button>
+                  <button class="preset-chip" data-lat="10.77689" data-lng="106.70090" type="button">TP.HCM</button>
+                  <button class="preset-chip" data-lat="16.05441" data-lng="108.20217" type="button">Đà Nẵng</button>
+                  <button class="preset-chip" data-lat="20.84491" data-lng="106.68808" type="button">Hải Phòng</button>
+                  <button class="preset-chip" data-lat="10.22700" data-lng="103.95700" type="button">Phú Quốc</button>
+                  <button class="preset-chip" data-lat="21.38602" data-lng="103.02301" type="button">Điện Biên</button>
+                </div>
+              </div>
+
+              <!-- Province / Commune Selector Panel -->
+              <div id="panel-mode-admin" class="lookup-panel">
+                <div class="admin-grid">
+                  <div class="field-group">
+                    <label class="field-label" for="select-province">Tỉnh / Thành phố (34 đơn vị)</label>
+                    <select id="select-province" class="select-input">
+                      <option value="">-- Tất cả 34 Tỉnh / Thành phố --</option>
+                    </select>
+                  </div>
+                  <div class="field-group">
+                    <label class="field-label" for="input-commune-search">Tìm Xã / Phường / Đặc khu (3.321 đơn vị)</label>
+                    <div class="search-wrap">
+                      <i data-lucide="search" class="search-icon"></i>
+                      <input
+                        id="input-commune-search"
+                        type="text"
+                        class="text-input search-input"
+                        placeholder="Gõ tên xã, phường, đặc khu..."
+                        autocomplete="off"
+                      />
+                      <button id="btn-clear-search" class="clear-btn" type="button" hidden aria-label="Xóa tìm kiếm">
+                        <i data-lucide="x"></i>
+                      </button>
+                    </div>
+                    <ul id="commune-suggestions" class="suggestions-list" role="listbox" hidden></ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Selected Commune Natural Condition Results -->
+            <div id="result-scroll" class="result-scroll">
+              <div id="result-empty" class="result-empty">
+                <div class="empty-icon"><i data-lucide="compass"></i></div>
+                <h2>Chọn một vị trí trên bản đồ</h2>
+                <p>Nhấp bất kỳ điểm nào trên bản đồ Google Maps, nhập tọa độ / link Google Maps, hoặc chọn địa danh để xem đầy đủ số liệu QCVN 02:2022/BXD (Sửa đổi 01:2026).</p>
+              </div>
+
+              <article id="result-content" class="result-content" hidden>
+                <!-- Header Summary -->
+                <div class="loc-header">
+                  <div class="loc-title-row">
+                    <div>
+                      <span id="res-match-badge" class="match-tag">Khớp ranh giới hành chính</span>
+                      <h2 id="res-commune-name" class="loc-name">—</h2>
+                      <p id="res-province-name" class="loc-province">—</p>
+                    </div>
+                    <button id="btn-toggle-compare" class="btn-icon-outline" type="button" title="Thêm vào danh sách so sánh">
+                      <i data-lucide="bookmark-plus"></i>
+                    </button>
+                  </div>
+
+                  <div class="loc-meta-strip">
+                    <div class="meta-item">
+                      <span class="meta-label">Tọa độ tra cứu</span>
+                      <span id="res-coords" class="meta-val mono">—</span>
+                    </div>
+                    <div class="meta-item">
+                      <span class="meta-label">Diện tích</span>
+                      <span id="res-area" class="meta-val mono">—</span>
+                    </div>
+                    <div class="meta-item">
+                      <span class="meta-label">Mã bưu chính</span>
+                      <span id="res-postal" class="meta-val mono">—</span>
+                    </div>
+                  </div>
+
+                  <div id="res-geocode-row" class="geocode-row" hidden>
+                    <i data-lucide="map-pinned"></i>
+                    <span id="res-geocode-text"></span>
+                  </div>
+
+                  <div class="loc-actions">
+                    <a id="btn-open-gmaps" class="btn-action" href="#" target="_blank" rel="noopener noreferrer">
+                      <i data-lucide="external-link"></i>
+                      <span>Google Maps</span>
+                    </a>
+                    <button id="btn-copy-summary" class="btn-action" type="button">
+                      <i data-lucide="copy"></i>
+                      <span>Sao chép</span>
+                    </button>
+                    <button id="btn-print-report" class="btn-action" type="button">
+                      <i data-lucide="printer"></i>
+                      <span>In phiếu</span>
+                    </button>
+                    <button id="btn-zoom-commune" class="btn-action" type="button">
+                      <i data-lucide="maximize-2"></i>
+                      <span>Phóng to</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Section 1: Wind (Table 5.1) -->
+                <section class="param-section" aria-labelledby="sec-wind-title">
+                  <div class="param-section-head">
+                    <div class="section-title-group">
+                      <span class="section-dot dot-wind"></span>
+                      <h3 id="sec-wind-title">Số liệu Gió thiết kế</h3>
+                    </div>
+                    <span class="table-ref">Bảng 5.1</span>
+                  </div>
+                  <div class="wind-hero">
+                    <div class="wind-zone-pill" id="res-wind-zone-box">
+                      <span class="wz-label">Vùng áp lực gió</span>
+                      <strong id="res-wind-zone" class="wz-val">—</strong>
+                    </div>
+                    <div class="wind-metrics">
+                      <div class="metric-cell">
+                        <span class="metric-name">W<sub>0</sub> <small>(3s, 20 năm)</small></span>
+                        <strong id="res-w0" class="metric-num mono">—</strong>
+                        <span class="metric-unit">daN/m²</span>
+                      </div>
+                      <div class="metric-cell">
+                        <span class="metric-name">V<sub>3s,50</sub> <small>(3s, 50 năm)</small></span>
+                        <strong id="res-v3" class="metric-num mono">—</strong>
+                        <span class="metric-unit">m/s</span>
+                      </div>
+                      <div class="metric-cell">
+                        <span class="metric-name">V<sub>10m,50</sub> <small>(10p, 50 năm)</small></span>
+                        <strong id="res-v10" class="metric-num mono">—</strong>
+                        <span class="metric-unit">m/s</span>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                <!-- Section 2: Seismic (Tables 6.1 & 6.2) -->
+                <section class="param-section" aria-labelledby="sec-seismic-title">
+                  <div class="param-section-head">
+                    <div class="section-title-group">
+                      <span class="section-dot dot-seismic"></span>
+                      <h3 id="sec-seismic-title">Số liệu Động đất thiết kế</h3>
+                    </div>
+                    <span class="table-ref">Bảng 6.1 &amp; 6.2</span>
+                  </div>
+                  <div class="seismic-grid">
+                    <div class="seismic-card">
+                      <div class="seismic-head">
+                        <span>Đỉnh gia tốc nền a<sub>gR</sub></span>
+                        <span class="sub-tag">500 năm • Nền A</span>
+                      </div>
+                      <div class="seismic-val-row">
+                        <strong id="res-agr" class="metric-num-lg mono">—</strong>
+                        <span id="res-agr-ms2" class="metric-equiv mono">—</span>
+                      </div>
+                      <div class="meter-track">
+                        <div id="meter-agr" class="meter-fill meter-seismic"></div>
+                      </div>
+                      <span id="res-agr-level" class="level-note">—</span>
+                    </div>
+
+                    <div class="spectral-row">
+                      <div class="spectral-cell">
+                        <span class="metric-name">Phổ chu kỳ ngắn S<sub>S</sub> <small>(2.500 năm, B)</small></span>
+                        <div class="spectral-vals">
+                          <strong id="res-ss" class="metric-num mono">—</strong>
+                          <span id="res-ss-ms2" class="metric-unit mono">—</span>
+                        </div>
+                      </div>
+                      <div class="spectral-cell">
+                        <span class="metric-name">Phổ chu kỳ dài S<sub>1</sub> <small>(2.500 năm, B)</small></span>
+                        <div class="spectral-vals">
+                          <strong id="res-s1" class="metric-num mono">—</strong>
+                          <span id="res-s1-ms2" class="metric-unit mono">—</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                <!-- Section 3: Lightning (Table 4.1) -->
+                <section class="param-section" aria-labelledby="sec-lightning-title">
+                  <div class="param-section-head">
+                    <div class="section-title-group">
+                      <span class="section-dot dot-lightning"></span>
+                      <h3 id="sec-lightning-title">Mật độ sét đánh trung bình năm</h3>
+                    </div>
+                    <span class="table-ref">Bảng 4.1</span>
+                  </div>
+                  <div class="lightning-box">
+                    <div class="lightning-top">
+                      <div>
+                        <strong id="res-ng" class="metric-num-lg mono">—</strong>
+                        <span class="metric-unit">lần / km² / năm</span>
+                      </div>
+                      <span id="res-ng-level" class="risk-pill">—</span>
+                    </div>
+                    <div class="meter-track">
+                      <div id="meter-ng" class="meter-fill meter-lightning"></div>
+                    </div>
+                  </div>
+                </section>
+
+                <!-- Section 4: Nearest Meteorological Station (Appendix A) -->
+                <section class="param-section" aria-labelledby="sec-station-title">
+                  <div class="param-section-head">
+                    <div class="section-title-group">
+                      <span class="section-dot dot-climate"></span>
+                      <h3 id="sec-station-title">Trạm khí tượng gần nhất</h3>
+                    </div>
+                    <span class="table-ref">Phụ lục A • Bảng A.1</span>
+                  </div>
+                  <div id="nearest-stations-pills" class="nearest-st-pills" aria-label="3 trạm khí tượng gần nhất"></div>
+                  <div class="station-summary-card">
+                    <div class="st-head-row">
+                      <div>
+                        <strong id="res-st-name" class="st-title">—</strong>
+                        <p id="res-st-loc" class="st-sub">—</p>
+                      </div>
+                      <div class="st-dist-col mono">
+                        <span id="res-st-dist" class="st-dist-badge">—</span>
+                        <span id="res-st-elev" class="st-elev-sub">—</span>
+                      </div>
+                    </div>
+                    <div class="st-kpi-grid">
+                      <div class="st-kpi-cell">
+                        <span class="st-kpi-label">Nhiệt độ TB / Cực trị</span>
+                        <strong id="st-kpi-temp" class="st-kpi-val mono">—</strong>
+                        <span id="st-kpi-temp-ext" class="st-kpi-sub mono">—</span>
+                      </div>
+                      <div class="st-kpi-cell">
+                        <span class="st-kpi-label">Độ ẩm TB / Min</span>
+                        <strong id="st-kpi-hum" class="st-kpi-val mono">—</strong>
+                        <span id="st-kpi-hum-ext" class="st-kpi-sub mono">—</span>
+                      </div>
+                      <div class="st-kpi-cell">
+                        <span class="st-kpi-label">Tổng mưa năm / Ngày max</span>
+                        <strong id="st-kpi-rain" class="st-kpi-val mono">—</strong>
+                        <span id="st-kpi-rain-ext" class="st-kpi-sub mono">—</span>
+                      </div>
+                      <div class="st-kpi-cell">
+                        <span class="st-kpi-label">Giờ nắng / Ngày dông</span>
+                        <strong id="st-kpi-sun" class="st-kpi-val mono">—</strong>
+                        <span id="st-kpi-sun-ext" class="st-kpi-sub mono">—</span>
+                      </div>
+                    </div>
+                    <button id="btn-open-station-detail" class="btn-station-detail" type="button">
+                      <i data-lucide="bar-chart-3"></i>
+                      <span>Xem đầy đủ 22 bảng khí hậu &amp; Hoa gió 8 hướng</span>
+                      <i data-lucide="arrow-right"></i>
+                    </button>
+                  </div>
+                </section>
+
+                <!-- Nearby Communes -->
+                <section class="param-section" aria-labelledby="sec-nearby-title">
+                  <div class="param-section-head">
+                    <div class="section-title-group">
+                      <h3 id="sec-nearby-title">Các đơn vị cấp xã lân cận</h3>
+                    </div>
+                    <span class="table-ref">Theo khoảng cách tâm</span>
+                  </div>
+                  <div id="nearby-list" class="nearby-list"></div>
+                </section>
+              </article>
+            </div>
+          </aside>
+
+          <!-- Right Interactive Map Stage -->
+          <div class="map-stage">
+            <div id="map" class="map-canvas" aria-label="Bản đồ Google Maps Việt Nam"></div>
+
+            <!-- Floating Map Basemap & Choropleth Controls -->
+            <div class="map-toolbar-top">
+              <div class="segmented-control" role="group" aria-label="Lớp nền bản đồ Google Maps">
+                <button id="layer-gmaps-road" class="seg-btn active" data-basemap="gmaps_road" type="button">Google Bản đồ</button>
+                <button id="layer-gmaps-hybrid" class="seg-btn" data-basemap="gmaps_hybrid" type="button">Google Vệ tinh</button>
+                <button id="layer-gmaps-terrain" class="seg-btn" data-basemap="gmaps_terrain" type="button">Google Địa hình</button>
+                <button id="layer-vector" class="seg-btn" data-basemap="vector" type="button">Nền Địa giới</button>
+              </div>
+
+              <div class="choropleth-control">
+                <label class="choro-label" for="select-choropleth">
+                  <i data-lucide="palette"></i>
+                  <span>Phân vùng tỉnh:</span>
+                </label>
+                <select id="select-choropleth" class="choro-select" aria-label="Chế độ tô màu phân vùng tỉnh">
+                  <option value="none">Chỉ ranh giới</option>
+                  <option value="wind">Vùng gió (Bảng 5.1)</option>
+                  <option value="seismic">Động đất agR (Bảng 6.1)</option>
+                  <option value="lightning">Mật độ sét Ng (Bảng 4.1)</option>
+                </select>
+              </div>
+
+              <button id="btn-toggle-stations" class="map-toggle-pill" type="button" aria-pressed="false" title="Hiển thị 155 trạm khí tượng (Bảng A.1) trên bản đồ">
+                <i data-lucide="radio-tower"></i>
+                <span>Trạm KT (155)</span>
+              </button>
+            </div>
+
+            <!-- Floating Map Quick Actions (Right) -->
+            <div class="map-tools-right">
+              <button id="btn-map-zoom-in" class="map-fab" type="button" title="Phóng to" aria-label="Phóng to bản đồ">
+                <i data-lucide="plus"></i>
+              </button>
+              <button id="btn-map-zoom-out" class="map-fab" type="button" title="Thu nhỏ" aria-label="Thu nhỏ bản đồ">
+                <i data-lucide="minus"></i>
+              </button>
+              <button id="btn-map-reset-vn" class="map-fab" type="button" title="Toàn lãnh thổ Việt Nam" aria-label="Xem toàn bộ Việt Nam">
+                <i data-lucide="globe"></i>
+              </button>
+            </div>
+
+            <!-- Floating Cursor Coordinates & Legend -->
+            <div class="map-status-bottom">
+              <div class="cursor-pill mono" id="cursor-coords">
+                <i data-lucide="mouse-pointer-2"></i>
+                <span>Di chuột trên bản đồ để xem tọa độ</span>
+              </div>
+              <div id="map-legend" class="map-legend" hidden></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 2: FULL 3,321 COMMUNES DATA TABLE -->
+        <section id="view-table" class="view-pane" aria-label="Bảng dữ liệu toàn quốc 3.321 xã phường đặc khu">
+          <div class="table-view-container">
+            <div class="table-toolbar">
+              <div class="table-filters">
+                <div class="search-wrap table-search">
+                  <i data-lucide="search" class="search-icon"></i>
+                  <input id="table-search-input" type="text" class="text-input search-input" placeholder="Tìm theo tên xã, phường, đặc khu hoặc tỉnh..." />
+                </div>
+                <select id="table-filter-province" class="select-input">
+                  <option value="">Tất cả 34 Tỉnh / TP</option>
+                </select>
+                <select id="table-filter-wind" class="select-input">
+                  <option value="">Tất cả vùng gió</option>
+                  <option value="I">Vùng I (W₀ = 65)</option>
+                  <option value="II">Vùng II (W₀ = 95)</option>
+                  <option value="III">Vùng III (W₀ = 125)</option>
+                  <option value="IV">Vùng IV (W₀ = 155)</option>
+                  <option value="V">Vùng V (W₀ = 185)</option>
+                </select>
+                <select id="table-filter-seismic" class="select-input">
+                  <option value="">Tất cả động đất agR</option>
+                  <option value="low">Thấp (agR ≤ 0,04g)</option>
+                  <option value="mid">Trung bình (0,04g &lt; agR ≤ 0,10g)</option>
+                  <option value="high">Cao (agR &gt; 0,10g)</option>
+                </select>
+                <button id="btn-table-reset" class="btn-ghost-sm" type="button">Đặt lại</button>
+              </div>
+              <div class="table-meta-actions">
+                <span id="table-count-label" class="table-count">Hiển thị 3.321 đơn vị</span>
+                <button id="btn-export-csv" class="btn-primary" type="button">
+                  <i data-lucide="download"></i>
+                  <span>Xuất CSV</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="data-table-wrap">
+              <table class="data-table" id="national-data-table">
+                <thead>
+                  <tr>
+                    <th>Tỉnh / Thành phố</th>
+                    <th>Xã / Phường / Đặc khu</th>
+                    <th class="num">Tọa độ tâm (Lat, Lng)</th>
+                    <th class="center">Vùng gió</th>
+                    <th class="num">W₀ <small>(daN/m²)</small></th>
+                    <th class="num">V<sub>3s,50</sub> <small>(m/s)</small></th>
+                    <th class="num">V<sub>10m,50</sub> <small>(m/s)</small></th>
+                    <th class="num">a<sub>gR</sub> <small>(×g)</small></th>
+                    <th class="num">S<sub>S</sub> <small>(×g)</small></th>
+                    <th class="num">S<sub>1</sub> <small>(×g)</small></th>
+                    <th class="num">Sét N<sub>g</sub></th>
+                    <th class="center">Bản đồ</th>
+                  </tr>
+                </thead>
+                <tbody id="table-body"></tbody>
+              </table>
+            </div>
+
+            <div class="pagination-bar">
+              <span id="page-info" class="page-info">Trang 1 / 1</span>
+              <div class="pagination-btns">
+                <button id="btn-page-prev" class="btn-outline-sm" type="button">Trang trước</button>
+                <button id="btn-page-next" class="btn-outline-sm" type="button">Trang sau</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 3: OFFICIAL QCVN 02 MAPS ATLAS -->
+        <section id="view-atlas" class="view-pane" aria-label="Thư viện bản đồ gốc QCVN 02:2022/BXD Sửa đổi 01:2026">
+          <div class="atlas-container">
+            <div class="atlas-header">
+              <div>
+                <h2>Bản đồ phân vùng gốc trong Sửa đổi 01:2026 QCVN 02:2022/BXD</h2>
+                <p>Trích xuất trực tiếp từ tài liệu gốc (tỷ lệ bản đồ tham khảo 1:1.000.000). Nhấp vào từng bản đồ để xem phóng to toàn màn hình.</p>
+              </div>
+            </div>
+            <div id="atlas-grid" class="atlas-grid"></div>
+          </div>
+        </section>
+
+        <!-- VIEW 4: METEOROLOGICAL STATION CLIMATE (PHỤ LỤC A) -->
+        <section id="view-climate" class="view-pane" aria-label="Số liệu khí hậu khí tượng theo 155 trạm (Phụ lục A)">
+          <div class="climate-view-container">
+            <div class="climate-toolbar">
+              <div class="climate-selectors">
+                <select id="climate-filter-province" class="select-input">
+                  <option value="">Tất cả 34 Tỉnh / TP (155 trạm)</option>
+                </select>
+                <select id="climate-select-station" class="select-input climate-station-select"></select>
+              </div>
+              <div class="climate-toolbar-actions">
+                <button id="btn-climate-to-map" class="btn-outline-sm" type="button">
+                  <i data-lucide="map-pin"></i>
+                  <span>Xem trạm trên Google Maps</span>
+                </button>
+                <button id="btn-export-station-csv" class="btn-primary" type="button">
+                  <i data-lucide="download"></i>
+                  <span>Xuất CSV trạm này</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="climate-station-banner">
+              <div>
+                <span class="match-tag">Phụ lục A • Bảng A.1 → A.35</span>
+                <h2 id="cl-st-title" class="cl-st-title">—</h2>
+                <p id="cl-st-subtitle" class="cl-st-sub">—</p>
+              </div>
+              <div class="cl-st-meta-grid mono">
+                <div class="cl-meta-pill">
+                  <span>Vĩ độ / Kinh độ</span>
+                  <strong id="cl-st-coords">—</strong>
+                </div>
+                <div class="cl-meta-pill">
+                  <span>Cao độ trạm</span>
+                  <strong id="cl-st-elev">—</strong>
+                </div>
+                <div class="cl-meta-pill">
+                  <span>Nhiệt độ TB năm</span>
+                  <strong id="cl-st-tmean">—</strong>
+                </div>
+                <div class="cl-meta-pill">
+                  <span>Tổng mưa năm</span>
+                  <strong id="cl-st-rain">—</strong>
+                </div>
+              </div>
+            </div>
+
+            <!-- Charts Row: Monthly Temp/Rain + 8-Dir Wind Rose -->
+            <div class="climate-charts-grid">
+              <div class="climate-card">
+                <div class="climate-card-head">
+                  <div>
+                    <h3>Biểu đồ Nhiệt độ &amp; Lượng mưa theo tháng</h3>
+                    <span class="card-sub">Bảng A.2 (TB), A.3 (Cao nhất TB), A.4 (Thấp nhất TB) &amp; A.25 (Mưa)</span>
+                  </div>
+                  <div class="chart-legend-inline">
+                    <span><i class="lg-swatch lg-rain"></i>Mưa (mm)</span>
+                    <span><i class="lg-swatch lg-tmean"></i>T<sub>TB</sub> (°C)</span>
+                    <span><i class="lg-swatch lg-tmax"></i>T<sub>max</sub></span>
+                    <span><i class="lg-swatch lg-tmin"></i>T<sub>min</sub></span>
+                  </div>
+                </div>
+                <div id="climate-chart-box" class="climate-chart-box"></div>
+              </div>
+
+              <div class="climate-card">
+                <div class="climate-card-head">
+                  <div>
+                    <h3>Hoa gió 8 hướng &amp; Tần suất lặng gió</h3>
+                    <span class="card-sub">Bảng A.16 — Tần suất P (%) &amp; Vận tốc V (m/s)</span>
+                  </div>
+                  <select id="select-windrose-month" class="select-input select-sm" aria-label="Chọn tháng xem hoa gió">
+                    <option value="-1">Trung bình năm</option>
+                    <option value="0">Tháng 1</option>
+                    <option value="1">Tháng 2</option>
+                    <option value="2">Tháng 3</option>
+                    <option value="3">Tháng 4</option>
+                    <option value="4">Tháng 5</option>
+                    <option value="5">Tháng 6</option>
+                    <option value="6">Tháng 7</option>
+                    <option value="7">Tháng 8</option>
+                    <option value="8">Tháng 9</option>
+                    <option value="9">Tháng 10</option>
+                    <option value="10">Tháng 11</option>
+                    <option value="11">Tháng 12</option>
+                  </select>
+                </div>
+                <div id="climate-windrose-box"></div>
+              </div>
+            </div>
+
+            <!-- 22 Monthly Tables Grouped by Sub-tabs -->
+            <div class="climate-card">
+              <div class="climate-subtabs" id="climate-subtabs" role="tablist">
+                <button class="subtab-btn active" data-group="temp" type="button">Nhiệt độ (A.2–A.7)</button>
+                <button class="subtab-btn" data-group="humidity" type="button">Độ ẩm (A.9–A.12)</button>
+                <button class="subtab-btn" data-group="wind" type="button">Gió TB (A.15)</button>
+                <button class="subtab-btn" data-group="solar" type="button">Nắng &amp; Bức xạ (A.18–A.22)</button>
+                <button class="subtab-btn" data-group="rain" type="button">Mưa &amp; Hiện tượng (A.25–A.35)</button>
+              </div>
+              <div id="climate-tables-container"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 5: EXTREME WEATHER & HAZARDS (PHỤ LỤC B) -->
+        <section id="view-extreme" class="view-pane" aria-label="Thống kê thời tiết và hiện tượng tự nhiên cực đoan (Phụ lục B)">
+          <div class="extreme-view-container">
+            <div class="extreme-header">
+              <div>
+                <h2>Phụ lục B — Thống kê Bão, Tố lốc, Lũ lịch sử &amp; Lũ quét</h2>
+                <p>Số liệu tổng hợp lịch sử theo Sửa đổi 01:2026 QCVN 02:2022/BXD (Bảng B.1, B.3, B.4, B.5 và B.6).</p>
+              </div>
+            </div>
+
+            <div class="extreme-toolbar">
+              <div class="climate-subtabs" id="appb-subtabs" role="tablist">
+                <button class="subtab-btn active" data-appb="b1" type="button">B.1 Tần suất bão</button>
+                <button class="subtab-btn" data-appb="b3" type="button">B.3 Thống kê bão (281)</button>
+                <button class="subtab-btn" data-appb="b4" type="button">B.4 Tố lốc (301)</button>
+                <button class="subtab-btn" data-appb="b5" type="button">B.5 Lũ lịch sử (60)</button>
+                <button class="subtab-btn" data-appb="b6" type="button">B.6 Lũ quét (566)</button>
+              </div>
+
+              <div class="extreme-filters" id="appb-filters">
+                <div class="search-wrap">
+                  <i data-lucide="search" class="search-icon"></i>
+                  <input id="appb-search" type="text" class="text-input search-input" placeholder="Tìm theo tỉnh, xã, tên bão, sông..." />
+                </div>
+                <select id="appb-province" class="select-input">
+                  <option value="">Tất cả Tỉnh / Vùng</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="climate-card" id="appb-content"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Comparison Drawer Modal -->
+    <div id="modal-compare" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="compare-modal-title">
+      <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+          <h2 id="compare-modal-title">So sánh số liệu điều kiện tự nhiên</h2>
+          <button id="btn-close-compare" class="modal-close" type="button" aria-label="Đóng">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+        <div id="compare-body" class="modal-body"></div>
+        <div class="modal-foot">
+          <button id="btn-clear-compare" class="btn-outline-sm" type="button">Xóa danh sách</button>
+          <button id="btn-export-compare-csv" class="btn-primary" type="button">
+            <i data-lucide="download"></i>
+            <span>Xuất CSV so sánh</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Modal (Google Maps API & Coordinate Format) -->
+    <div id="modal-settings" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+      <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+          <h2 id="settings-modal-title">Cài đặt kết nối Google Maps</h2>
+          <button id="btn-close-settings" class="modal-close" type="button" aria-label="Đóng">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="field-group">
+            <label class="field-label" for="input-gmaps-key">Google Maps Geocoding API Key (tùy chọn)</label>
+            <input
+              id="input-gmaps-key"
+              type="password"
+              class="text-input mono"
+              placeholder="AIzaSy... (để trống nếu dùng lớp nền & OSM mặc định)"
+            />
+            <p class="field-help">
+              Ứng dụng mặc định sử dụng trực tiếp lớp bản đồ Google Maps (Đường phố, Vệ tinh, Địa hình) kết hợp thuật toán xác định ranh giới đa giác 3.321 xã/phường/đặc khu không cần khóa API. Nhập API Key nếu bạn muốn bật giải mã địa chỉ chi tiết qua Google Geocoding API.
+            </p>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="select-coord-format">Định dạng hiển thị tọa độ</label>
+            <select id="select-coord-format" class="select-input">
+              <option value="dd">Độ thập phân (DD) — 21.02851, 105.85417</option>
+              <option value="dms">Độ Phút Giây (DMS) — 21°01'42.6"N 105°51'15.0"E</option>
+            </select>
+          </div>
+          <div class="field-group checkbox-group">
+            <label class="checkbox-label">
+              <input id="chk-reverse-geocode" type="checkbox" checked />
+              <span>Tự động tra cứu địa chỉ đường phố (Reverse Geocoding) khi nhấp bản đồ</span>
+            </label>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button id="btn-save-settings" class="btn-primary" type="button">Lưu cài đặt</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lightbox Modal for Official QCVN 02 Maps -->
+    <div id="modal-lightbox" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="lightbox-title">
+      <div class="modal-dialog modal-xl">
+        <div class="modal-head">
+          <h2 id="lightbox-title">Bản đồ Quy chuẩn</h2>
+          <button id="btn-close-lightbox" class="modal-close" type="button" aria-label="Đóng">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+        <div class="lightbox-body">
+          <img id="lightbox-img" src="" alt="" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <!-- Print-Only Official Engineering Report Sheet -->
+    <div id="print-sheet" class="print-sheet"></div>
+
+  </body>
+</html>
